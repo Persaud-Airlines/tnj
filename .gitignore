@@ -1,0 +1,35 @@
+node_modules/
+dist/
+dist-electron/
+release/
+*.log
+.env
+.env.*
+coverage/
+.vite/
+# local runtime data (never commit footage, databases or keys)
+.ft-data/
+.ft-storage/
+data/
+*.sqlite
+*.sqlite-*
+*.db
+masterkey*
+*.pem
+*.key
+*.p12
+# packaging inputs downloaded at build time
+packages/desktop/vendor/
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+test-results/
+playwright-report/

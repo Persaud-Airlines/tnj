@@ -1,0 +1,24 @@
+{
+  "name": "detechtive-fleet-tracker",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DE-TECH-TIVE Fleet Tracker — NVR service, desktop app, web viewer, relay and Android camera",
+  "workspaces": [
+    "packages/nvr-service",
+    "packages/web",
+    "packages/desktop",
+    "packages/relay"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "npm run build -w packages/nvr-service && npm run build -w packages/web && npm run build -w packages/relay && npm run build -w packages/desktop",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:service": "npm run dev -w packages/nvr-service",
+    "dev:web": "npm run dev -w packages/web",
+    "start": "npm run start -w packages/nvr-service"
+  }
+}
