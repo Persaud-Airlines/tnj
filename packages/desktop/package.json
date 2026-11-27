@@ -1,0 +1,96 @@
+{
+  "name": "@ft/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DE-TECH-TIVE Fleet Tracker — Windows NVR desktop app",
+  "author": "DE-TECH-TIVE",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "start": "npm run build && electron .",
+    "prepare:resources": "node scripts/prepare-resources.mjs",
+    "fetch:windows-runtime": "node scripts/fetch-windows-runtime.mjs",
+    "dist:win": "npm run build && npm run prepare:resources && electron-builder --win --x64",
+    "dist:win:dir": "npm run build && npm run prepare:resources && electron-builder --win --x64 --dir"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.19.0",
+    "electron": "38.8.6",
+    "electron-builder": "^26.0.12",
+    "eslint": "^9.39.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
+  },
+  "build": {
+    "appId": "com.detechtive.fleettracker",
+    "productName": "DE-TECH-TIVE Fleet Tracker",
+    "copyright": "DE-TECH-TIVE",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/resources/service",
+        "to": "service"
+      },
+      {
+        "from": "build/resources/web",
+        "to": "web"
+      },
+      {
+        "from": "vendor/node",
+        "to": "node"
+      },
+      {
+        "from": "vendor/ffmpeg",
+        "to": "ffmpeg"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "windows-service",
+        "to": "windows-service"
+      },
+      {
+        "from": "../../THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false,
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DE-TECH-TIVE Fleet Tracker",
+      "deleteAppDataOnUninstall": false
+    },
+    "electronVersion": "38.8.6"
+  },
+  "type": "commonjs"
+}

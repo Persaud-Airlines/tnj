@@ -39,7 +39,20 @@ export interface FfmpegCapabilities {
   h264Encoders: string[];
   hasDrawtext: boolean;
   devices: string[];
+  /** Major version (99 for git/master builds), 0 if unknown. */
+  major: number;
   error?: string;
+}
+
+export function parseFfmpegMajor(versionLine: string): number {
+  const m = /ffmpeg version n?(\d+)\./i.exec(versionLine);
+  if (m) return Number(m[1]);
+  return /ffmpeg version N-/i.test(versionLine) ? 99 : 0;
+}
+
+/** Read a filtergraph from a file; the option name changed in FFmpeg 7. */
+export function filterScriptArgs(caps: Pick<FfmpegCapabilities, 'major'>, file: string): string[] {
+  return caps.major >= 7 ? ['-/filter:v', file] : ['-filter_script:v', file];
 }
 
 const ENCODER_PREFERENCE = ['libx264', 'h264_nvenc', 'h264_qsv', 'h264_amf', 'h264_mf', 'libopenh264', 'h264_vaapi', 'h264_videotoolbox'];
@@ -47,7 +60,7 @@ const ENCODER_PREFERENCE = ['libx264', 'h264_nvenc', 'h264_qsv', 'h264_amf', 'h2
 export async function detectCapabilities(ffmpegPath: string): Promise<FfmpegCapabilities> {
   const v = await run(ffmpegPath, ['-hide_banner', '-version'], { timeoutMs: 10000 });
   if (v.code !== 0) {
-    return { available: false, path: ffmpegPath, version: '', h264Encoders: [], hasDrawtext: false, devices: [], error: redactSecrets(v.stderr.trim() || 'ffmpeg not found') };
+    return { available: false, path: ffmpegPath, version: '', h264Encoders: [], hasDrawtext: false, devices: [], major: 0, error: redactSecrets(v.stderr.trim() || 'ffmpeg not found') };
   }
   const version = v.stdout.split('\n')[0]?.trim() ?? '';
   const [enc, filt, dev] = await Promise.all([
@@ -63,7 +76,7 @@ export async function detectCapabilities(ffmpegPath: string): Promise<FfmpegCapa
     if (t.code === 0) working.push(e);
   }
   const devices = dev.stdout.split('\n').map((l) => /^\s*D\S*\s+(\S+)/.exec(l)?.[1]).filter((x): x is string => !!x && x !== '=');
-  return { available: true, path: ffmpegPath, version, h264Encoders: working, hasDrawtext: /\sdrawtext\s/.test(filt.stdout), devices };
+  return { available: true, path: ffmpegPath, version, h264Encoders: working, hasDrawtext: /\sdrawtext\s/.test(filt.stdout), devices, major: parseFfmpegMajor(version) };
 }
 
 /** Encoder-specific arguments for low-latency H.264. */

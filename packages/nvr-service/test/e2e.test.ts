@@ -110,8 +110,9 @@ describe('recording pipeline (stream copy)', () => {
     }, 15000, 'live playlist');
     expect(pl.body).toContain('#EXTM3U');
     expect(pl.body).toContain('#EXT-X-PROGRAM-DATE-TIME');
-    const seg = /^(index\d+\.ts)$/m.exec(pl.body)![1];
-    const ts = await admin.req('GET', `/api/live/${camId}/${seg}?st=${tok}`);
+    const seg = /^(index\d+\.ts)\?st=(.+)$/m.exec(pl.body)!;
+    expect(decodeURIComponent(seg[2]!)).toBe(tok);
+    const ts = await admin.req('GET', `/api/live/${camId}/${seg[1]}?st=${tok}`);
     expect(ts.statusCode).toBe(200);
     expect(ts.rawPayload.length).toBeGreaterThan(1000);
     // traversal attempts are rejected

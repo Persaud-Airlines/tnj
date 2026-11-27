@@ -52,6 +52,12 @@ export class RecordingRepo {
     return this.db.all<Row>('SELECT * FROM recordings ORDER BY start_ms LIMIT ?', limit).map(toRec);
   }
 
+  /** True if any segment of this camera overlaps [from, to). */
+  overlaps(cameraId: number, from: number, to: number): boolean {
+    if (to <= from) return false;
+    return !!this.db.get('SELECT 1 FROM recordings WHERE camera_id = ? AND start_ms < ? AND end_ms > ? LIMIT 1', cameraId, to, from);
+  }
+
   lastForCamera(cameraId: number): Recording | undefined {
     const r = this.db.get<Row>('SELECT * FROM recordings WHERE camera_id = ? ORDER BY end_ms DESC LIMIT 1', cameraId);
     return r ? toRec(r) : undefined;

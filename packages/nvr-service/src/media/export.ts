@@ -9,7 +9,7 @@ import type { SettingsStore } from '../settings.js';
 import type { StorageLayout } from '../storage/layout.js';
 import { localParts } from '../time/tz.js';
 import type { FfmpegCapabilities } from './ffmpeg.js';
-import { h264EncoderArgs, ffPath } from './ffmpeg.js';
+import { filterScriptArgs, h264EncoderArgs, ffPath } from './ffmpeg.js';
 import { buildOverlayFilter, defaultFontCandidates, type OverlayPiece } from './overlay.js';
 
 export const MAX_EXPORT_MS = 24 * 3600_000;
@@ -166,7 +166,7 @@ export class ExportManager {
       });
       fs.writeFileSync(filterFile, `${filter},trim=start=${trimStart.toFixed(3)}:end=${trimEnd.toFixed(3)},setpts=PTS-STARTPTS`);
       const enc = this.caps().h264Encoders[0]!;
-      args.push('-filter_script:v', filterFile, ...h264EncoderArgs(enc, 4000, 50).filter((a) => a !== 'zerolatency' && a !== '-tune'));
+      args.push(...filterScriptArgs(this.caps(), filterFile), ...h264EncoderArgs(enc, 4000, 50).filter((a) => a !== 'zerolatency' && a !== '-tune'));
     } else {
       args.push('-c', 'copy');
     }

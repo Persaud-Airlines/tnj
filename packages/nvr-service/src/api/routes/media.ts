@@ -63,8 +63,13 @@ export function mediaRoutes(app: FastifyInstance, ctx: AppContext): void {
       throw new HttpError(404, st?.state === 'online' ? 'Live stream is starting…' : 'Camera is not streaming.', 'live_unavailable');
     }
     reply.header('Cache-Control', 'no-store');
-    reply.type(file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t');
-    return reply.send(data);
+    if (file.endsWith('.m3u8')) {
+      // Carry the stream token on segment URIs so native HLS players (Safari/iOS) work too.
+      const st = encodeURIComponent(String((req.query as Record<string, string>).st));
+      const body = data.toString('utf8').replace(/^(index\d+\.ts)$/gm, `$1?st=${st}`);
+      return reply.type('application/vnd.apple.mpegurl').send(body);
+    }
+    return reply.type('video/mp2t').send(data);
   });
 
   // ---- recordings ---------------------------------------------------------------

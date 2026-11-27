@@ -6,7 +6,7 @@ import { SecretBox } from '../src/security/secrets.js';
 import { redactSecrets, stripUrlCredentials, withUrlCredentials } from '../src/util/redact.js';
 import { inSchedule, offsetMinutes, offsetTransitions, parseUtcStamp, utcStamp, localParts } from '../src/time/tz.js';
 import { buildFfmpegArgs } from '../src/media/args.js';
-import { classifyFfmpegError, teeEscape } from '../src/media/ffmpeg.js';
+import { classifyFfmpegError, filterScriptArgs, parseFfmpegMajor, teeEscape } from '../src/media/ffmpeg.js';
 import { MotionDetector, MOTION_FRAME_BYTES } from '../src/media/motion.js';
 import { parseDshowList } from '../src/media/uvc.js';
 import { StorageLayout } from '../src/storage/layout.js';
@@ -127,6 +127,13 @@ describe('ffmpeg arguments', () => {
   });
   it('escapes tee special characters', () => {
     expect(teeEscape("C:\\a|b[c]'d")).toBe("C:/a\\|b\\[c\\]\\'d");
+  });
+  it('parses ffmpeg versions and picks the filter-script option', () => {
+    expect(parseFfmpegMajor('ffmpeg version 6.1.1-3ubuntu5 Copyright')).toBe(6);
+    expect(parseFfmpegMajor('ffmpeg version n8.1-12-gabc Copyright')).toBe(8);
+    expect(parseFfmpegMajor('ffmpeg version N-118000-g123 Copyright')).toBe(99);
+    expect(filterScriptArgs({ major: 6 }, 'f')).toEqual(['-filter_script:v', 'f']);
+    expect(filterScriptArgs({ major: 8 }, 'f')).toEqual(['-/filter:v', 'f']);
   });
   it('classifies common failures', () => {
     expect(classifyFfmpegError('method DESCRIBE failed: 401 Unauthorized')?.code).toBe('auth');

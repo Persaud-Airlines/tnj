@@ -118,9 +118,9 @@ export class SegmentFinalizer {
     fs.renameSync(tmp, out);
     const size = fs.statSync(out).size;
 
-    const prev = this.recordings.lastForCamera(cameraId);
-    if (prev && startMs < prev.endMs - 10_000) {
-      this.alerts.raise('warning', 'clock_change', `Recording time for camera ${cameraId} jumped backwards (system clock change?). Overlapping footage is kept and shown in order.`, cameraId);
+    // Order-independent overlap check (segments may finalize out of order).
+    if (this.recordings.overlaps(cameraId, startMs + 10_000, endMs - 10_000)) {
+      this.alerts.raise('warning', 'recording_overlap', `New footage for camera ${cameraId} overlaps existing footage, which usually means the system clock was moved back. Both copies are kept.`, cameraId);
     }
     const id = this.recordings.insert({
       cameraId, startMs, endMs, relPath: rel, sizeBytes: size, codec: info.codec, width: info.width, height: info.height,

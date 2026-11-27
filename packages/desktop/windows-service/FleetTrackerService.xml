@@ -1,0 +1,26 @@
+<!-- WinSW configuration for the DE-TECH-TIVE Fleet Tracker recording service. -->
+<service>
+  <id>DetechtiveFleetTracker</id>
+  <name>DE-TECH-TIVE Fleet Tracker Recorder</name>
+  <description>Records and serves DE-TECH-TIVE Fleet Tracker cameras.</description>
+  <!-- Default per-user install location of the desktop app; adjust if you changed it. -->
+  <executable>%LOCALAPPDATA%\Programs\DE-TECH-TIVE Fleet Tracker\resources\node\node.exe</executable>
+  <arguments>--disable-warning=ExperimentalWarning "%LOCALAPPDATA%\Programs\DE-TECH-TIVE Fleet Tracker\resources\service\dist\index.js"</arguments>
+  <workingdirectory>%LOCALAPPDATA%\Programs\DE-TECH-TIVE Fleet Tracker\resources\service</workingdirectory>
+  <env name="FT_WEB_ROOT" value="%LOCALAPPDATA%\Programs\DE-TECH-TIVE Fleet Tracker\resources\web" />
+  <env name="FT_RESOURCES_DIR" value="%LOCALAPPDATA%\Programs\DE-TECH-TIVE Fleet Tracker\resources" />
+  <env name="FT_DATA_DIR" value="%LOCALAPPDATA%\DE-TECH-TIVE Fleet Tracker" />
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="30 sec" />
+  <onfailure action="restart" delay="60 sec" />
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>30 sec</stoptimeout>
+  <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>5</keepFiles></log>
+  <!-- Run as the desktop user (required for DPAPI-protected secrets). WinSW prompts for the password on install with allowservicelogon. -->
+  <serviceaccount>
+    <prompt>dialog</prompt>
+    <allowservicelogon>true</allowservicelogon>
+  </serviceaccount>
+</service>

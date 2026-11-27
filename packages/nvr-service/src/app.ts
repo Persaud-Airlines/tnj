@@ -127,6 +127,24 @@ export async function createApp(config: ServiceConfig, logger: Logger, opts: { i
     }
   };
   timers.push(setInterval(() => void housekeeping(), 5 * 60_000));
+
+  // Detect wall-clock jumps (manual change, NTP step, sleep/resume) by comparing
+  // against the monotonic clock. Timestamps stay UTC; this only informs the user.
+  let lastWall = Date.now();
+  let lastMono = performance.now();
+  timers.push(setInterval(() => {
+    const wall = Date.now();
+    const mono = performance.now();
+    const drift = (wall - lastWall) - (mono - lastMono);
+    if (Math.abs(drift) > 30_000) {
+      const dir = drift > 0 ? 'forward' : 'backward';
+      logger.warn({ driftMs: Math.round(drift) }, 'system clock jump detected');
+      audit.write({ username: 'system' }, 'system.clock_jump', '', { driftMs: Math.round(drift) });
+      alerts.raise('warning', 'clock_change', `The system clock jumped ${dir} by ${Math.round(Math.abs(drift) / 1000)} s. Recording continues; footage around ${new Date(wall).toISOString()} may show a time gap${dir === 'backward' ? ' or overlap' : ''}. Keep Windows time synchronization (NTP) enabled.`);
+    }
+    lastWall = wall;
+    lastMono = mono;
+  }, 10_000));
   timers.push(setInterval(() => { if (settings.get().setupCompleted) void retention.checkSpace().then(() => supervisor.reevaluate()); }, 60_000));
 
   return ctx;

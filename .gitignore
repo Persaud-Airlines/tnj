@@ -33,3 +33,4 @@ android/captures/
 *.keystore
 test-results/
 playwright-report/
+packages/desktop/build/resources/
