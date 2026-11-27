@@ -102,7 +102,14 @@ export class SegmentFinalizer {
       this.quarantine(cameraId, file, info ? 'too short / unnamed' : 'unreadable');
       return;
     }
-    const startMs = nameStart;
+    // Segment names come from ffmpeg's strftime with TZ forced to UTC. If a platform's C runtime
+    // ignored TZ, names would be in local time; cross-check with the file creation time.
+    let startMs = nameStart;
+    const birth = st.birthtimeMs;
+    if (birth > 0 && Math.abs(birth - nameStart) > 5 * 60_000 && Math.abs(birth - nameStart) < 15 * 3600_000) {
+      startMs = Math.round(birth / 1000) * 1000;
+      this.logger.warn({ cameraId, name: path.basename(file), birth: new Date(birth).toISOString() }, 'segment name does not match file creation time; using creation time');
+    }
     const endMs = startMs + Math.round(info.durationSec * 1000);
     const rel = layout.recordingRelPath(cameraId, startMs, endMs);
     const out = layout.abs(rel);

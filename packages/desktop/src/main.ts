@@ -29,7 +29,7 @@ function serviceLaunch() {
       nodePath: node,
       entry: path.join(process.resourcesPath, 'service', 'dist', 'index.js'),
       cwd: path.join(process.resourcesPath, 'service'),
-      env: { ...process.env, FT_DATA_DIR: data, FT_HTTP_PORT: String(PORT), FT_WEB_ROOT: path.join(process.resourcesPath, 'web'), FT_RESOURCES_DIR: process.resourcesPath, ELECTRON_RUN_AS_NODE: undefined },
+      env: { ...process.env, FT_DATA_DIR: data, FT_HTTP_PORT: String(PORT), FT_WEB_ROOT: path.join(process.resourcesPath, 'web'), FT_RESOURCES_DIR: process.resourcesPath },
     };
   }
   // development: run the monorepo build with the system Node.js (>= 22.13)

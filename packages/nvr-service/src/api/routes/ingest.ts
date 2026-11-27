@@ -79,6 +79,7 @@ export function ingestRoutes(app: FastifyInstance, ctx: AppContext): void {
     ctx.db.run('UPDATE devices SET last_seen_at = ? WHERE id = ?', Date.now(), device.id);
 
     let sink: Writable | null = null;
+    let pipelineGeneration = 0;
     let starting = false;
     let config: Buffer | null = null;
     let synced = false;
@@ -105,8 +106,11 @@ export function ingestRoutes(app: FastifyInstance, ctx: AppContext): void {
           if (!hello.success) return socket.close(4400, 'Bad hello');
           starting = true;
           log.info({ hello: hello.data }, 'phone connected');
+          const gen = ++pipelineGeneration;
           worker.attachIngest({ fps: hello.data.fps }).then((s) => {
             sink = s;
+            // If the NVR restarts this camera's pipeline (schedule, storage, settings), ask the phone to reconnect.
+            worker.once('ingest-ended', () => { if (gen === pipelineGeneration && socket.readyState === socket.OPEN) socket.close(1012, 'Pipeline restarted'); });
             starting = false;
             if (socket.readyState !== socket.OPEN) { void worker.detachIngest(); return; }
             const cam = ctx.cameras.get(cameraId);

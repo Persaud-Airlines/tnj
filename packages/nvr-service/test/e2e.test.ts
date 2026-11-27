@@ -291,7 +291,10 @@ describe('Android phone ingest', () => {
     }
     await waitFor(() => env.ctx.supervisor.statusOf(cam.id)?.state === 'online', 10000, 'android online');
     expect(env.ctx.supervisor.statusOf(cam.id)?.deviceConnected).toBe(true);
-    ws.close();
+    // If the NVR restarts the pipeline (schedule/storage/settings), the phone is told to reconnect.
+    const closed = new Promise<number>((r) => ws.once('close', (code) => r(code)));
+    await env.ctx.supervisor.worker(cam.id)!.restart('test');
+    expect(await closed).toBe(1012);
     await waitFor(() => env.ctx.supervisor.statusOf(cam.id)?.state === 'waiting', 15000, 'phone disconnected');
     const segs = await waitFor(() => { const s = env.ctx.recordings.range(cam.id, 0, Date.now() + 1); return s.length ? s : null; }, 20000, 'android segment');
     expect(segs[0]!.codec).toBe('h264');

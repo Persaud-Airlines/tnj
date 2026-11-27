@@ -343,6 +343,8 @@ export class CameraWorker extends EventEmitter {
     this.motion = null;
     this.deps.onSegmentRolled(this.camera.id); // finalize whatever was written
     this.log(`ffmpeg exited code=${code} signal=${signal}`);
+    // Tell a connected phone to reconnect so a restarted pipeline picks it up again.
+    if (this.isStdinInput) this.emit('ingest-ended');
     const tail = this.logRing.slice(-30).join('\n');
     const classified = classifyFfmpegError(tail);
     const wasDesired = this.desired;

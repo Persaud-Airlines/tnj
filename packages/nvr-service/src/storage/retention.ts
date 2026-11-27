@@ -145,12 +145,19 @@ export class RetentionManager {
         let free = du.freeBytes;
         let removed = 0;
         let removedBytes = 0;
+        let failures = 0;
         while (free < target) {
           const batch = this.recordings.oldest(50);
           if (!batch.length) break;
+          let progressed = false;
           for (const r of batch) {
-            if (this.deleteRecording(r)) { removed++; removedBytes += r.sizeBytes; free += r.sizeBytes; }
+            if (this.deleteRecording(r)) { removed++; removedBytes += r.sizeBytes; free += r.sizeBytes; progressed = true; } else failures++;
             if (free >= target) break;
+          }
+          // Never spin on files that cannot be deleted (permissions, locked files).
+          if (!progressed) {
+            this.alerts.raise('critical', 'low_space_delete_failed', `Free space is low and ${failures} old recording file(s) could not be deleted (check permissions on ${this.layout().root}).`);
+            break;
           }
         }
         h.recordingSuspended = false;
