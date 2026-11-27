@@ -102,3 +102,9 @@ export function ago(ms: number | null, now = Date.now()): string {
   if (d < 5000) return 'just now';
   return `${formatDuration(d)} ago`;
 }
+
+/** IANA zone list for pickers; always includes UTC and the currently selected zone. */
+export function timezoneOptions(current: string, list?: string[]): string[] {
+  const base = list ?? (typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []);
+  return [...new Set([current, 'UTC', ...base].filter(Boolean))].sort((a, b) => (a === 'UTC' ? -1 : b === 'UTC' ? 1 : a.localeCompare(b)));
+}

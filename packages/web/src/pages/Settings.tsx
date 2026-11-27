@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { del, get, post, put, errorMessage } from '../lib/api';
 import { useAuth, useMe } from '../lib/auth';
 import type { Me, TimestampPosition } from '../lib/types';
-import { formatDateTime, ago } from '../lib/time';
+import { formatDateTime, ago, timezoneOptions } from '../lib/time';
 import { Banner, Field, Spinner, Toggle } from '../components/ui';
 
 interface AdminSettings {
@@ -41,7 +41,7 @@ function MyPreferences() {
       <h2>My display preferences</h2>
       <p className="hint">Footage is stored in UTC; these settings only change how times are shown to you. Preview: {formatDateTime(Date.now(), p)}</p>
       <div className="grid3">
-        <Field label="Timezone"><select value={p.timezone} onChange={(e) => void save({ timezone: e.target.value })}>{tzs.map((z) => <option key={z}>{z}</option>)}</select></Field>
+        <Field label="Timezone"><select value={p.timezone} onChange={(e) => void save({ timezone: e.target.value })}>{timezoneOptions(p.timezone, tzs).map((z) => <option key={z}>{z}</option>)}</select></Field>
         <Field label="Clock"><select value={p.hour12 ? '12' : '24'} onChange={(e) => void save({ hour12: e.target.value === '12' })}><option value="24">24-hour</option><option value="12">12-hour (AM/PM)</option></select></Field>
         <Field label="Timestamp position on video"><select value={p.timestampPosition} onChange={(e) => void save({ timestampPosition: e.target.value })}><option value="top-left">Top left</option><option value="top-right">Top right</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option></select></Field>
       </div>
@@ -110,7 +110,7 @@ function SystemSettings() {
         <h2>System defaults</h2>
         <p className="hint">Default display settings for new users and for export overlays and recording schedules.</p>
         <div className="grid3">
-          <Field label="NVR timezone"><select disabled={!canAdmin} value={s.general.timezone} onChange={(e) => void save('general', { ...s.general, timezone: e.target.value })}>{s.timezones.map((z) => <option key={z}>{z}</option>)}</select></Field>
+          <Field label="NVR timezone"><select disabled={!canAdmin} value={s.general.timezone} onChange={(e) => void save('general', { ...s.general, timezone: e.target.value })}>{timezoneOptions(s.general.timezone, s.timezones).map((z) => <option key={z}>{z}</option>)}</select></Field>
           <Field label="Clock"><select disabled={!canAdmin} value={s.general.hour12 ? '12' : '24'} onChange={(e) => void save('general', { ...s.general, hour12: e.target.value === '12' })}><option value="24">24-hour</option><option value="12">12-hour</option></select></Field>
           <Field label="Timestamp position"><select disabled={!canAdmin} value={s.general.timestampPosition} onChange={(e) => void save('general', { ...s.general, timestampPosition: e.target.value })}><option value="top-left">Top left</option><option value="top-right">Top right</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option></select></Field>
         </div>

@@ -1,0 +1,12 @@
+{
+  "host": "127.0.0.1",
+  "port": 8443,
+  "trustProxy": true,
+  "nvrs": [
+    {
+      "id": "home-nvr",
+      "secretSha256": "<output of: node dist/index.js gen-secret>",
+      "hostnames": ["cameras.example.com"]
+    }
+  ]
+}

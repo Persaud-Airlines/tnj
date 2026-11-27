@@ -1,0 +1,12 @@
+# Caddy terminates HTTPS with an automatic Let's Encrypt certificate and
+# proxies to the relay on localhost. Long timeouts keep live video, the
+# event stream and the NVR tunnel open.
+cameras.example.com, relay.example.com {
+    reverse_proxy 127.0.0.1:8443 {
+        flush_interval -1
+        transport http {
+            read_timeout 0
+            write_timeout 0
+        }
+    }
+}

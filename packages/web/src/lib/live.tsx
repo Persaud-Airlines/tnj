@@ -14,6 +14,23 @@ interface LiveState {
 
 const Ctx = createContext<LiveState | null>(null);
 
+/** Desktop/system notifications for new warnings (Windows toasts in the desktop app). */
+const seenAlerts = new Map<number, number>();
+let notifyPrimed = false;
+function notifyNew(list: Alert[]): void {
+  if (typeof Notification === 'undefined') return;
+  const isDesktop = navigator.userAgent.includes('Electron');
+  if (Notification.permission === 'default' && isDesktop) void Notification.requestPermission();
+  for (const a of list) {
+    const prev = seenAlerts.get(a.id);
+    seenAlerts.set(a.id, a.updatedAt);
+    // Do not replay alerts that were already open when the page loaded.
+    if (!notifyPrimed || prev !== undefined || a.level === 'info' || a.acknowledgedAt) continue;
+    if (Notification.permission === 'granted') new Notification('DE-TECH-TIVE Fleet Tracker', { body: a.message, tag: `ft-alert-${a.id}` });
+  }
+  notifyPrimed = true;
+}
+
 /**
  * Keeps camera list + live status in sync via Server-Sent Events. If the
  * event stream drops, it reconnects with backoff and shows a connection
@@ -56,7 +73,11 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         const st = JSON.parse((ev as MessageEvent).data) as CameraStatus;
         setStatuses((prev) => ({ ...prev, [st.cameraId]: st }));
       });
-      es.addEventListener('alerts', (ev) => setAlerts(JSON.parse((ev as MessageEvent).data) as Alert[]));
+      es.addEventListener('alerts', (ev) => {
+        const list = JSON.parse((ev as MessageEvent).data) as Alert[];
+        notifyNew(list);
+        setAlerts(list);
+      });
       es.onerror = () => {
         setConnected(false);
         es?.close();

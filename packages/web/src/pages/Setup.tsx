@@ -4,6 +4,7 @@ import { get, post, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Banner, Field, Toggle } from '../components/ui';
 import { Logo, PRODUCT } from '../components/Shell';
+import { timezoneOptions } from '../lib/time';
 
 export function SetupPage() {
   const { status, refresh } = useAuth();
@@ -57,7 +58,7 @@ export function SetupPage() {
         </div>
         <Field label="Timezone" hint="Recordings are stored in UTC and displayed in this zone (users can choose their own).">
           <select value={timezone} onChange={(e) => setTimezone(e.target.value)}>
-            {(defaults?.timezones ?? [timezone]).map((z) => <option key={z} value={z}>{z}</option>)}
+            {timezoneOptions(timezone, defaults?.timezones).map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
         </Field>
         <Field label="Recording storage folder" hint="Use a dedicated drive if possible. Up to 14 days per camera is kept when space allows.">
