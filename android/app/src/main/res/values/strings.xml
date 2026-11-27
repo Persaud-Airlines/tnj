@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DE-TECH-TIVE Fleet Tracker Camera</string>
+    <string name="channel_stream">Camera streaming</string>
+    <string name="channel_stream_desc">Shown while this phone is streaming video to DE-TECH-TIVE Fleet Tracker.</string>
+    <string name="channel_alerts">Streaming alerts</string>
+    <string name="channel_alerts_desc">Tells you when streaming stopped and needs your attention.</string>
+</resources>
