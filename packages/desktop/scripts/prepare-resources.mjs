@@ -17,11 +17,22 @@ execSync('npm run build -w packages/nvr-service', { cwd: root, stdio: 'inherit' 
 execSync('npm run build -w packages/web', { cwd: root, stdio: 'inherit' });
 
 const svcSrc = path.join(root, 'packages', 'nvr-service');
-fs.cpSync(path.join(svcSrc, 'dist'), path.join(out, 'service', 'dist'), { recursive: true });
-const pkg = JSON.parse(fs.readFileSync(path.join(svcSrc, 'package.json'), 'utf8'));
-fs.writeFileSync(path.join(out, 'service', 'package.json'), JSON.stringify({ name: pkg.name, version: pkg.version, type: 'module', private: true, dependencies: pkg.dependencies }, null, 2));
-// Pure-JS dependencies only (no native modules), so installing on Linux/macOS for a Windows target is safe.
-execSync('npm install --omit=dev --no-audit --no-fund --ignore-scripts', { cwd: path.join(out, 'service'), stdio: 'inherit' });
+// electron-builder never copies node_modules from extraResources, so the service is
+// bundled with its dependencies into a single ESM file (all dependencies are pure JS).
+const { build } = await import('esbuild');
+await build({
+  entryPoints: [path.join(svcSrc, 'dist', 'index.js')],
+  outfile: path.join(out, 'service', 'dist', 'index.js'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  // ws: optional native accelerators are loaded in try/catch
+  external: ['bufferutil', 'utf-8-validate'],
+  banner: { js: "import { createRequire as __ftCreateRequire } from 'node:module'; const require = __ftCreateRequire(import.meta.url);" },
+  logLevel: 'warning',
+});
+fs.writeFileSync(path.join(out, 'service', 'package.json'), JSON.stringify({ name: '@ft/nvr-service-bundle', private: true, type: 'module' }, null, 2));
 fs.cpSync(path.join(root, 'packages', 'web', 'dist'), path.join(out, 'web'), { recursive: true });
 
 for (const d of ['vendor/node', 'vendor/ffmpeg']) {
