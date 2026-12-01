@@ -3,12 +3,19 @@ import type { CameraStatus, WorkerState } from '../lib/types';
 
 export function Modal({ title, onClose, children, wide, footer }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Keep the latest onClose without re-running the effects below on every render.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', onKey);
-    ref.current?.querySelector<HTMLElement>('input,select,button,textarea')?.focus();
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
+  // Focus the first form field once, when the dialog opens (never the close button, never again on re-render).
+  useEffect(() => {
+    const body = ref.current?.querySelector('.modal-body');
+    (body?.querySelector<HTMLElement>('input,select,textarea,button') ?? ref.current?.querySelector<HTMLElement>('.modal-foot button'))?.focus();
+  }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>

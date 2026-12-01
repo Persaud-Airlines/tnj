@@ -165,9 +165,25 @@ describe('motion detector', () => {
 describe('parsers', () => {
   it('parses DirectShow device lists (old and new ffmpeg formats)', () => {
     const newer = '[dshow @ 0x1] "Integrated Camera" (video)\n[dshow @ 0x1]   Alternative name "@device_pnp_..."\n[dshow @ 0x1] "Microphone (Realtek)" (audio)';
-    expect(parseDshowList(newer)).toEqual([{ id: 'Integrated Camera', name: 'Integrated Camera', api: 'dshow' }]);
+    expect(parseDshowList(newer)).toEqual([{ id: '@device_pnp_...', name: 'Integrated Camera', api: 'dshow' }]);
     const older = '[dshow @ 0x1] DirectShow video devices (some may be both video and audio devices)\n[dshow @ 0x1]  "USB2.0 HD UVC WebCam"\n[dshow @ 0x1] DirectShow audio devices\n[dshow @ 0x1]  "Mic"';
     expect(parseDshowList(older).map((d) => d.id)).toEqual(['USB2.0 HD UVC WebCam']);
+  });
+  it('gives identical webcams unique ids and numbered names', () => {
+    const out = [
+      '[dshow @ 0x1] "USB Camera" (video)',
+      '[dshow @ 0x1]   Alternative name "@device_pnp_\\\\?\\usb#vid_0c45&pid_6366&mi_00#7&aaa&0&0000#{65e8773d}\\global"',
+      '[dshow @ 0x1] "USB Camera" (video)',
+      '[dshow @ 0x1]   Alternative name "@device_pnp_\\\\?\\usb#vid_0c45&pid_6366&mi_00#7&bbb&0&0000#{65e8773d}\\global"',
+      '[dshow @ 0x1] "Microphone (USB Camera)" (audio)',
+      '[dshow @ 0x1]   Alternative name "@device_cm_{33D9A762}\\wave_{ABC}"',
+    ].join('\r\n');
+    const d = parseDshowList(out);
+    expect(d.map((x) => x.name)).toEqual(['USB Camera #1', 'USB Camera #2']);
+    expect(d[0]!.id).toContain('#7&aaa&');
+    expect(d[1]!.id).toContain('#7&bbb&');
+    expect(new Set(d.map((x) => x.id)).size).toBe(2);
+    expect(classifyFfmpegError('[dshow @ 0x1] Could not run graph (sometimes caused by a device already in use by other application)')?.code).toBe('usb_bandwidth');
   });
   it('parses recording names', () => {
     expect(StorageLayout.parseRecordingName('20261101T010000Z_20261101T010500Z.mp4')).toEqual({ startMs: Date.UTC(2026, 10, 1, 1), endMs: Date.UTC(2026, 10, 1, 1, 5) });
